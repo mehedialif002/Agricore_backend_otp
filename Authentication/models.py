@@ -47,7 +47,16 @@ class User(AbstractBaseUser, PermissionsMixin):
     is_active = models.BooleanField(default=True, help_text="Indicates whether the user account is active. Defaults to False and user needs to verify email on signup before it can be set to True.")
     date_joined = models.DateTimeField(auto_now_add=True, help_text="The date and time when the user joined.")
     role = models.CharField(max_length=10, choices=ROLE_CHOICES, default='customer')
-    
+    # ✅ Email verify এর জন্য নতুন fields
+    is_verified         = models.BooleanField(default=False)
+    otp                 = models.CharField(max_length=6, null=True, blank=True)
+    otp_created_at      = models.DateTimeField(null=True, blank=True)
+
+    date_joined         = models.DateTimeField(auto_now_add=True)
+    role                = models.CharField(max_length=10, choices=ROLE_CHOICES, default='customer')
+
+    objects        = CustomUserManager()
+    USERNAME_FIELD = 'email'
     
     def __str__(self):
         return self.email
@@ -58,3 +67,10 @@ class User(AbstractBaseUser, PermissionsMixin):
 
     def get_full_name(self):
         return f"{self.first_name} {self.last_name}" # John Doe
+    def generate_otp(self):
+        import random
+        from django.utils import timezone
+        self.otp = str(random.randint(100000, 999999))
+        self.otp_created_at = timezone.now()
+        self.save()
+        return self.otp
